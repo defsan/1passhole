@@ -94,6 +94,7 @@ struct MainView: View {
                     onEdit: editOPVaultItem,
                     onDelete: { deleteOPVaultItem($0, session: session) }
                 )
+                .id(ObjectIdentifier(session))
             } else {
                 OPVaultUnlockView(connection: connection)
             }

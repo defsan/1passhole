@@ -1,18 +1,6 @@
 import SwiftUI
 
-/// One item plus its pre-decrypted searchable text (title + non-secret fields + notes),
-/// built once per refresh rather than per keystroke — a real vault here can hold 1000+
-/// items, so re-decrypting all of them on every keystroke would be wasteful.
-private struct SearchableEntry {
-    let summary: OPVaultItemSummary
-    let searchableText: String
-    let usernamePreview: String?
-}
-
-/// Live equivalent of `ItemListView` for an unlocked OPVault connection: lists items by
-/// decrypting every overview blob fresh from disk. `refreshToken` lets the caller force
-/// a reload after a create/edit/delete (there's no `@Query`-style live observation for
-/// data that lives in plain files on disk).
+/// Refresh after edits and check synced band contents on each unlock.
 struct OPVaultItemListView: View {
     let session: OPVaultSession
     @Binding var selectedItem: SelectedItem?
@@ -22,6 +10,7 @@ struct OPVaultItemListView: View {
     var onDelete: (OPVaultItemSummary) -> Void = { _ in }
 
     @State private var entries: [SearchableEntry] = []
+    @State private var loading = true
     @State private var searchQuery = ""
     @FocusState private var searchFocused: Bool
 
@@ -57,7 +46,9 @@ struct OPVaultItemListView: View {
             }
             .listStyle(.inset)
             .overlay {
-                if filteredEntries.isEmpty {
+                if loading && entries.isEmpty {
+                    ProgressView()
+                } else if filteredEntries.isEmpty {
                     if searchQuery.isEmpty {
                         ContentUnavailableView(
                             "No Items",
@@ -74,19 +65,15 @@ struct OPVaultItemListView: View {
             ItemCountStatusBar(count: filteredEntries.count)
         }
         .task(id: refreshToken) {
-            entries = OPVaultService.listItems(session: session).map { summary in
-                let payload = try? OPVaultService.decryptPayload(session: session, uuid: summary.uuid)
-                let text = payload.map { Self.searchableText(title: summary.title, payload: $0) } ?? summary.title
-                return SearchableEntry(summary: summary, searchableText: text, usernamePreview: payload?.usernamePreview)
-            }
+            loading = true
+            let result = await OPVaultSearchIndex.load(session: session)
+            guard !Task.isCancelled else { return }
+            entries = result
+            loading = false
         }
         .onChange(of: searchFocusTrigger) {
             searchFocused = true
         }
-    }
-
-    private static func searchableText(title: String, payload: ItemPayload) -> String {
-        title + " " + payload.nonSecretSearchableText
     }
 }
 

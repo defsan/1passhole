@@ -2,7 +2,7 @@ import Foundation
 
 /// Lightweight, non-persisted summary of one OPVault item — just enough to list/search
 /// without decrypting full details. Built by decrypting every item's `o` (overview) blob.
-struct OPVaultItemSummary: Identifiable, Hashable {
+struct OPVaultItemSummary: Identifiable, Hashable, Codable {
     let uuid: String
     var id: String { uuid }
     let category: String

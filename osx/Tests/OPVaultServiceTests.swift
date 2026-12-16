@@ -50,3 +50,34 @@ struct OPVaultServiceTests {
         #expect(keyA.data != keyB.data)
     }
 }
+
+extension OPVaultServiceTests {
+    @Test func encryptedSearchIndexTracksBandChanges() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let session = OPVaultSession(connectionID: UUID(), folderURL: root, profileDir: root,
+                                     masterEnc: Data(repeating: 1, count: 32), masterMac: Data(repeating: 2, count: 32),
+                                     overviewEnc: Data(repeating: 3, count: 32), overviewMac: Data(repeating: 4, count: 32))
+        let payload = ItemPayload(fields: [], notes: "unique search text")
+        let item = try OPVaultService.createItem(session: session, title: "Example", type: .login, payload: payload)
+        let cold = await OPVaultSearchIndex.load(session: session, cacheRoot: root)
+        #expect(cold.first?.searchableText.contains("unique search text") == true)
+        let cache = root.appending(path: "com.1passhole.osx/Search/v1/\(session.connectionID)/\(item.uuid.prefix(1)).index")
+        let bytes = try Data(contentsOf: cache)
+        #expect(bytes.range(of: Data("unique search text".utf8)) == nil)
+        let warm = await OPVaultSearchIndex.load(session: session, cacheRoot: root)
+        #expect(warm == cold)
+        #expect(try Data(contentsOf: cache) == bytes)
+        try Data("broken".utf8).write(to: cache)
+        let repaired = await OPVaultSearchIndex.load(session: session, cacheRoot: root)
+        #expect(repaired == cold)
+        #expect(try Data(contentsOf: cache).count > 6)
+        try OPVaultService.updateItem(session: session, uuid: item.uuid, title: "Changed", payload: payload)
+        let edited = await OPVaultSearchIndex.load(session: session, cacheRoot: root)
+        #expect(edited.first?.summary.title == "Changed")
+        try OPVaultService.trashItem(session: session, uuid: item.uuid)
+        let removed = await OPVaultSearchIndex.load(session: session, cacheRoot: root)
+        #expect(removed.isEmpty)
+    }
+}

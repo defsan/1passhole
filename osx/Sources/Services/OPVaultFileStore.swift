@@ -115,17 +115,17 @@ enum OPVaultFileStore {
 
     // MARK: - band_<hex>.js
 
-    private static func bandURL(profileDir: URL, letter: Character) -> URL {
+    static func bandURL(profileDir: URL, letter: Character) -> URL {
         profileDir.appendingPathComponent("band_\(letter).js")
     }
 
     static func loadBand(profileDir: URL, letter: Character) -> [String: OPVaultRawItem] {
-        let url = bandURL(profileDir: profileDir, letter: letter)
-        guard let text = try? String(contentsOf: url, encoding: .utf8),
-              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        else {
-            return [:]
-        }
+        guard let data = try? Data(contentsOf: bandURL(profileDir: profileDir, letter: letter)) else { return [:] }
+        return decodeBand(data)
+    }
+
+    static func decodeBand(_ data: Data) -> [String: OPVaultRawItem] {
+        guard let text = String(data: data, encoding: .utf8) else { return [:] }
         // Decoded generically first, then constructed item-by-item (see
         // `OPVaultRawItem.init?(json:)`) rather than as one `[String: OPVaultRawItem]`
         // Codable dictionary — a single malformed/older item would otherwise fail that

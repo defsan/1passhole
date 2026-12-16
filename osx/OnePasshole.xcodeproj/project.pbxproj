@@ -45,6 +45,7 @@
 		8D4EB0EC759FF5485418CD71 /* UnlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4287216D8BEA18112DA4BA7D /* UnlockView.swift */; };
 		90245D6500C01B0F2C5FF0A3 /* OPVaultFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4E22DA83C2960CECE2B3A54 /* OPVaultFileStore.swift */; };
 		9DEB84B41175AB835F407E04 /* OPVaultJSONValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 916444FCD24AB0465FCBDA45 /* OPVaultJSONValue.swift */; };
+		A3698831BF5CAEB55334F895 /* OPVaultSearchIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = F75AEF07F21EAD88C4CD027F /* OPVaultSearchIndex.swift */; };
 		A7F018E0624359D8B21DB635 /* Argon2Swift in Frameworks */ = {isa = PBXBuildFile; productRef = 1AB11541CF0B829238535084 /* Argon2Swift */; };
 		AD1769FD9071E795FEDFE40C /* BiometricUnlockBundleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0AD5F4E095FF6D2975414FF /* BiometricUnlockBundleTests.swift */; };
 		AFE9A493484DD5D3BF1E564C /* OPVaultPasswordSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9843CC32C04C53EB557649 /* OPVaultPasswordSheet.swift */; };
@@ -136,6 +137,7 @@
 		EFD3776CFD596CB3411CB449 /* TOTPGeneratorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TOTPGeneratorTests.swift; sourceTree = "<group>"; };
 		F2BF585D420F5C445B70FB34 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		F40237264A136F3981537D86 /* OPVaultCryptoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OPVaultCryptoTests.swift; sourceTree = "<group>"; };
+		F75AEF07F21EAD88C4CD027F /* OPVaultSearchIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OPVaultSearchIndex.swift; sourceTree = "<group>"; };
 		F9ABB94729D50D6429451FAE /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		FAAB25588E749BEB68DF8A8B /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
 		FF964AB653BD4E763B153FAF /* OPVaultUnlockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OPVaultUnlockView.swift; sourceTree = "<group>"; };
@@ -198,6 +200,7 @@
 				B4E22DA83C2960CECE2B3A54 /* OPVaultFileStore.swift */,
 				916444FCD24AB0465FCBDA45 /* OPVaultJSONValue.swift */,
 				3361AB5AE9EC19D3210736F4 /* OPVaultLocator.swift */,
+				F75AEF07F21EAD88C4CD027F /* OPVaultSearchIndex.swift */,
 				40E7293952C5140351F8C417 /* OPVaultService.swift */,
 				CC3DC9FE93163650549A873E /* PasswordGenerator.swift */,
 				AB72D12231040726A56990CC /* TOTPGenerator.swift */,
@@ -451,6 +454,7 @@
 				9DEB84B41175AB835F407E04 /* OPVaultJSONValue.swift in Sources */,
 				D874AF34B15F23F0789CD182 /* OPVaultLocator.swift in Sources */,
 				AFE9A493484DD5D3BF1E564C /* OPVaultPasswordSheet.swift in Sources */,
+				A3698831BF5CAEB55334F895 /* OPVaultSearchIndex.swift in Sources */,
 				0A945327B2404327F03A3868 /* OPVaultService.swift in Sources */,
 				0C8A1AE95474391350969954 /* OPVaultUnlockView.swift in Sources */,
 				6C259C5D717F960ABA0A4616 /* OnePassholeApp.swift in Sources */,

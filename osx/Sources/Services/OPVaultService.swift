@@ -29,7 +29,7 @@ struct OPVaultKeys: Codable, Sendable, Equatable {
 /// connection stays unlocked. The security-scoped resource access is
 /// tied to this object's lifetime: releasing the last reference (locking, or removing
 /// the connection from `AppState.opvaultSessions`) calls `stopAccessingSecurityScopedResource`.
-final class OPVaultSession {
+final class OPVaultSession: Sendable {
     let connectionID: UUID
     let folderURL: URL
     let profileDir: URL
@@ -141,13 +141,15 @@ enum OPVaultService {
         }
 
         let profileDir = url.appendingPathComponent(connection.profileName)
-        if let item = OPVaultFileStore.iterItems(profileDir: profileDir).first?.item {
+        for letter in OPVaultFileStore.bandLetters {
+            guard let item = OPVaultFileStore.loadBand(profileDir: profileDir, letter: letter).values.first else { continue }
             guard let blob = Data(base64Encoded: item.o),
                   (try? OPVaultCrypto.opdata01Decrypt(blob, encKey: keys.overviewEnc, macKey: keys.overviewMac)) != nil
             else {
                 url.stopAccessingSecurityScopedResource()
                 throw OPVaultServiceError.wrongPassword
             }
+            break
         }
 
         return OPVaultSession(
@@ -166,26 +168,33 @@ enum OPVaultService {
     static func listItems(session: OPVaultSession, includeTrashed: Bool = false) -> [OPVaultItemSummary] {
         OPVaultFileStore.iterItems(profileDir: session.profileDir).compactMap { _, item in
             guard includeTrashed || !(item.trashed ?? false) else { return nil }
-            guard let blob = Data(base64Encoded: item.o),
-                  let plain = try? OPVaultCrypto.opdata01Decrypt(blob, encKey: session.overviewEnc, macKey: session.overviewMac),
-                  let overview = try? JSONDecoder().decode(OPVaultOverview.self, from: plain)
-            else { return nil }
-
-            return OPVaultItemSummary(
-                uuid: item.uuid,
-                category: item.category,
-                title: overview.title?.isEmpty == false ? overview.title! : "Untitled",
-                url: overview.url,
-                trashed: item.trashed ?? false,
-                modifiedAt: Date(timeIntervalSince1970: TimeInterval(item.updated))
-            )
+            return summary(session: session, item: item)
         }
+    }
+
+    static func summary(session: OPVaultSession, item: OPVaultRawItem) -> OPVaultItemSummary? {
+        guard let blob = Data(base64Encoded: item.o),
+              let plain = try? OPVaultCrypto.opdata01Decrypt(blob, encKey: session.overviewEnc, macKey: session.overviewMac),
+              let overview = try? JSONDecoder().decode(OPVaultOverview.self, from: plain)
+        else { return nil }
+        return OPVaultItemSummary(
+            uuid: item.uuid,
+            category: item.category,
+            title: overview.title?.isEmpty == false ? overview.title! : "Untitled",
+            url: overview.url,
+            trashed: item.trashed ?? false,
+            modifiedAt: Date(timeIntervalSince1970: TimeInterval(item.updated))
+        )
     }
 
     static func decryptPayload(session: OPVaultSession, uuid: String) throws -> ItemPayload {
         guard let item = OPVaultFileStore.findItem(profileDir: session.profileDir, uuid: uuid) else {
             throw OPVaultServiceError.itemNotFound
         }
+        return try decryptPayload(session: session, item: item)
+    }
+
+    static func decryptPayload(session: OPVaultSession, item: OPVaultRawItem) throws -> ItemPayload {
         guard let kBlob = Data(base64Encoded: item.k) else { throw OPVaultServiceError.itemNotFound }
         let (itemEnc, itemMac) = try OPVaultCrypto.unwrapItemKey(masterEnc: session.masterEnc, masterMac: session.masterMac, blob: kBlob)
 
