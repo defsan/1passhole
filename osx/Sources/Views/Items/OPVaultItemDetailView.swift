@@ -44,9 +44,16 @@ struct OPVaultItemDetailView: View {
                 }
 
                 if let payload {
-                    let primaryFields = payload.fields.filter { $0.type != .url }
-                    if !primaryFields.isEmpty {
-                        GroupedDetailFields(fields: primaryFields, revealedFields: $revealedFields)
+                    GroupedDetailFields(fields: payload.fields, revealedFields: $revealedFields)
+
+                    if let website = item.url, !website.isEmpty,
+                       !payload.fields.contains(where: { $0.value == website }) {
+                        DetailFieldRow(
+                            field: ItemField(label: "website", value: website, type: .url),
+                            isRevealed: false,
+                            onToggleReveal: {},
+                            onCopy: { ClipboardService.copy(website) }
+                        )
                     }
 
                     if let notes = payload.notes, !notes.isEmpty {

@@ -43,35 +43,8 @@ struct ItemDetailView: View {
                 }
 
                 if let payload {
-                    // Primary fields card (concealed + text fields)
-                    let primaryFields = payload.fields.filter { $0.type != .url }
-                    if !primaryFields.isEmpty {
-                        GroupedDetailFields(fields: primaryFields, revealedFields: $revealedFields)
-                    }
+                    GroupedDetailFields(fields: payload.fields, revealedFields: $revealedFields)
 
-                    // URL fields (outside card)
-                    let urlFields = payload.fields.filter { $0.type == .url }
-                    ForEach(urlFields) { field in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(field.displayLabel.lowercased())
-                                .font(.subheadline)
-                                .foregroundStyle(.tint)
-
-                            if let url = URL(string: field.value), !field.value.isEmpty {
-                                Link(destination: url) {
-                                    Text(field.value)
-                                        .font(.body)
-                                }
-                            } else {
-                                Text(field.value)
-                                    .font(.body)
-                                    .textSelection(.enabled)
-                            }
-                        }
-                        .padding(.horizontal, 4)
-                    }
-
-                    // Notes
                     if let notes = payload.notes, !notes.isEmpty {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("notes")
@@ -132,59 +105,88 @@ struct DetailFieldRow: View {
     let onToggleReveal: () -> Void
     let onCopy: () -> Void
 
-    @State private var isHovering = false
+    var body: some View {
+        CopyableFieldRow(label: field.displayLabel, onCopy: onCopy) {
+            Text(verbatim: field.isConcealed && !isRevealed ? String(repeating: "●", count: 10) : field.value)
+                .font(.body)
+        } controls: {
+            if field.isConcealed {
+                Button(action: onToggleReveal) {
+                    Image(systemName: isRevealed ? "eye.slash" : "eye")
+                }
+                .help(isRevealed ? "Hide value" : "Reveal value")
+            } else if field.type == .url, let url = URL(string: field.value),
+                      let scheme = url.scheme?.lowercased(), ["https", "http"].contains(scheme) {
+                Link(destination: url) {
+                    Image(systemName: "arrow.up.right.square")
+                }
+                .help("Open website")
+            }
+        }
+    }
+}
+
+/// The background button covers the padding and empty space. Foreground controls
+/// are siblings, so revealing a password or opening a URL never triggers copy.
+struct CopyableFieldRow<Value: View, Controls: View>: View {
+    let label: String
+    let onCopy: () -> Void
+    @ViewBuilder let value: () -> Value
+    @ViewBuilder let controls: () -> Controls
+
+    @State private var hovering = false
+    @State private var copied = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(field.displayLabel.lowercased())
+                Text(label.lowercased())
                     .font(.subheadline)
                     .foregroundStyle(.tint)
-
-                if field.isConcealed && !isRevealed {
-                    Text(String(repeating: "●", count: 10))
-                        .font(.body)
-                        .foregroundStyle(.primary)
-                } else {
-                    Text(field.value)
-                        .font(.body)
-                        .textSelection(.enabled)
-                }
+                value()
+                    .textSelection(.disabled)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: copy)
 
-            Spacer()
-
-            if isHovering {
-                HStack(spacing: 8) {
-                    if field.isConcealed {
-                        Button {
-                            onToggleReveal()
-                        } label: {
-                            Image(systemName: isRevealed ? "eye.slash" : "eye")
-                                .font(.system(size: 24))
-                        }
-                        .buttonStyle(.borderless)
-                    }
-
-                    Button {
-                        onCopy()
-                    } label: {
-                        Image(systemName: "doc.on.doc")
-                            .font(.system(size: 24))
-                    }
-                    .buttonStyle(.borderless)
+            HStack(spacing: 10) {
+                controls()
+                Button(action: copy) {
+                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                        .frame(width: 26, height: 28)
                 }
+                .accessibilityLabel("Copy \(label)")
+                .help(copied ? "Copied" : "Copy \(label)")
             }
+            .font(.system(size: 21))
+            .buttonStyle(.borderless)
         }
         .padding(.vertical, 10)
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 6)
+        .background {
+            Button(action: copy) {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color.accentColor.opacity(hovering ? 0.13 : 0))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
+            .focusable(false)
+        }
         .contentShape(Rectangle())
-        .onHover { hovering in
-            isHovering = hovering
+        .onHover { hovering = $0 }
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { copied = false }
         }
-        .onTapGesture {
-            onCopy()
-        }
+    }
+
+    private func copy() {
+        onCopy()
+        copied = true
     }
 }
 

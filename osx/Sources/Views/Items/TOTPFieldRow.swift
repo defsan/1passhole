@@ -22,36 +22,12 @@ struct TOTPFieldRow: View {
 
     @ViewBuilder
     private func row(code: String, remaining: Int, period: TimeInterval) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(field.displayLabel.lowercased())
-                    .font(.subheadline)
-                    .foregroundStyle(.tint)
-
-                Text(groupedCode(code))
-                    .font(.system(.title2, design: .monospaced))
-                    .textSelection(.enabled)
-            }
-
-            Spacer()
-
-            HStack(spacing: 10) {
-                CountdownRing(remaining: remaining, period: period)
-
-                Button {
-                    onCopy(code)
-                } label: {
-                    Image(systemName: "doc.on.doc")
-                        .font(.system(size: 24))
-                }
-                .buttonStyle(.borderless)
-            }
-        }
-        .padding(.vertical, 10)
-        .padding(.horizontal, 4)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            onCopy(code)
+        CopyableFieldRow(label: field.displayLabel, onCopy: { onCopy(code) }) {
+            Text(groupedCode(code))
+                .font(.system(.title2, design: .monospaced))
+        } controls: {
+            CountdownRing(remaining: remaining, period: period)
+                .allowsHitTesting(false)
         }
     }
 
